@@ -2,7 +2,7 @@ name: rag-qa
 
 services:
   postgres:
-    image: postgres:17-alpine
+    image: postgres:18.7-alpine
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-rag_qa}
       POSTGRES_USER: ${POSTGRES_USER:-rag_qa}
@@ -10,7 +10,7 @@ services:
     ports:
       - "${POSTGRES_PORT:-5432}:5432"
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - postgres18_data:/var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
       interval: 10s
@@ -19,7 +19,7 @@ services:
     restart: unless-stopped
 
   redis:
-    image: redis:7.4-alpine
+    image: redis:8.12.2-alpine
     environment:
       REDISCLI_AUTH: ${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}
     command: ["/bin/sh", "-ec", 'exec docker-entrypoint.sh redis-server --appendonly yes --requirepass "$$REDISCLI_AUTH"']
@@ -34,46 +34,98 @@ services:
       retries: 5
     restart: unless-stopped
 
-  minio:
-    image: &minio-image minio/minio:RELEASE.2025-09-07T16-13-09Z
-    environment: &minio-root
-      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-rag-admin}
-      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?Set MINIO_ROOT_PASSWORD in .env}
-    command: minio server /data --console-address ":9001"
-    ports:
-      - "${MINIO_API_PORT:-9000}:9000"
-      - "${MINIO_CONSOLE_PORT:-9001}:9001"
+  # RustFS 官方镜像以 rustfs 用户（UID/GID 10001:10001）运行，需要能写入 /data。
+  # https://github.com/rustfs/rustfs/blob/1.0.7/Dockerfile#L107-L124
+  # 本项目用一次性 Alpine 容器检查共享卷 rustfs_data 的目录所有者，成功退出后再启动 RustFS。
+  rustfs-perms:
+    image: alpine:3.24.2
+    user: "0:0"
+    network_mode: none
+    command: ["sh", "-ec", 'if [ "$$(stat -c %u /data)" != 10001 ]; then chown -R 10001:10001 /data; fi']
     volumes:
-      - minio_data:/data
+      - rustfs_data:/data
+    restart: "no"
+
+  rustfs:
+    image: rustfs/rustfs:1.0.7
+    depends_on:
+      rustfs-perms:
+        condition: service_completed_successfully
+    environment:
+      RUSTFS_ACCESS_KEY: ${RUSTFS_ROOT_ACCESS_KEY:?Set RUSTFS_ROOT_ACCESS_KEY in .env}
+      RUSTFS_SECRET_KEY: ${RUSTFS_ROOT_SECRET_KEY:?Set RUSTFS_ROOT_SECRET_KEY in .env}
+      RUSTFS_VOLUMES: /data
+      RUSTFS_ADDRESS: ":9000"
+      RUSTFS_CONSOLE_ADDRESS: ":9001"
+      RUSTFS_CONSOLE_ENABLE: "true"
+      RUSTFS_OBS_LOGGER_LEVEL: info
+    ports:
+      - "${RUSTFS_API_PORT:-9000}:9000"
+      - "${RUSTFS_CONSOLE_PORT:-9001}:9001"
+    volumes:
+      - rustfs_data:/data
+    ulimits:
+      nofile:
+        soft: 65535
+        hard: 65535
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/ready"]
+      test: ["CMD-SHELL", "curl -fsS http://localhost:9000/health/ready"]
       interval: 10s
       timeout: 5s
-      retries: 10
+      retries: 12
+      start_period: 20s
     restart: unless-stopped
 
-  # 一次性初始化。应用与 Milvus 分别使用自己的账号和存储桶。
-  minio-init:
-    image: *minio-image
+  rustfs-init:
+    image: rustfs/rc:v0.1.38
     depends_on:
-      minio:
+      rustfs:
         condition: service_healthy
     environment:
-      <<: *minio-root
-      APP_ACCESS_KEY: ${APP_MINIO_ACCESS_KEY:-rag-app}
-      APP_SECRET_KEY: ${APP_MINIO_SECRET_KEY:?Set APP_MINIO_SECRET_KEY in .env}
-      MILVUS_ACCESS_KEY: ${MILVUS_MINIO_ACCESS_KEY:-rag-milvus}
-      MILVUS_SECRET_KEY: ${MILVUS_MINIO_SECRET_KEY:?Set MILVUS_MINIO_SECRET_KEY in .env}
+      HOME: /tmp
+      RUSTFS_ROOT_ACCESS_KEY: ${RUSTFS_ROOT_ACCESS_KEY:?Set RUSTFS_ROOT_ACCESS_KEY in .env}
+      RUSTFS_ROOT_SECRET_KEY: ${RUSTFS_ROOT_SECRET_KEY:?Set RUSTFS_ROOT_SECRET_KEY in .env}
+      APP_ACCESS_KEY: ${APP_RUSTFS_ACCESS_KEY:-rag-app}
+      APP_SECRET_KEY: ${APP_RUSTFS_SECRET_KEY:?Set APP_RUSTFS_SECRET_KEY in .env}
+      MILVUS_ACCESS_KEY: ${MILVUS_RUSTFS_ACCESS_KEY:-rag-milvus}
+      MILVUS_SECRET_KEY: ${MILVUS_RUSTFS_SECRET_KEY:?Set MILVUS_RUSTFS_SECRET_KEY in .env}
+    tmpfs:
+      - /tmp:mode=1777
     entrypoint: ["/bin/sh", "/init.sh"]
     volumes:
-      - ./minio/init.sh:/init.sh:ro
+      - ./rustfs/init.sh:/init.sh:ro
+    restart: "no"
+
+  # 参考 Milvus 官方的 milvus-volume-init，用 root 为非 root 用户 milvus 准备数据卷。
+  # https://github.com/milvus-io/milvus/blob/v3.0.7/deployments/docker/standalone/docker-compose.yml
+  # 官方用标记文件判断是否初始化过，本项目直接检查 milvus_data 根目录的 UID/GID。
+  # 这个容器只执行权限检查和必要的 chown，成功退出后才由下方 milvus 容器启动数据库。
+  milvus-perms:
+    image: &milvus-image milvusdb/milvus:v3.0.7
+    user: "0:0"
+    network_mode: none
+    read_only: true
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        owner="$$(id -u milvus):$$(id -g milvus)"
+        if [ "$$(stat -c %u:%g /var/lib/milvus)" != "$$owner" ]; then
+          chown -R "$$owner" /var/lib/milvus
+        fi
+    volumes:
+      - milvus_data:/var/lib/milvus
     restart: "no"
 
   milvus:
-    image: milvusdb/milvus:v3.0.0
+    # 引用上面 &milvus-image 定义的同一镜像，确保两个容器使用相同版本。
+    image: *milvus-image
     depends_on:
-      minio-init:
+      milvus-perms:
         condition: service_completed_successfully
+      rustfs-init:
+        condition: service_completed_successfully
+    security_opt:
+      - seccomp:unconfined
     environment:
       DEPLOY_MODE: STANDALONE
       COMMON_SECURITY_AUTHORIZATION_ENABLED: "true"
@@ -81,12 +133,15 @@ services:
       ETCD_USE_EMBED: "true"
       ETCD_DATA_DIR: /var/lib/milvus/etcd
       ETCD_CONFIG_PATH: /milvus/configs/embedEtcd.yaml
-      COMMON_STORAGETYPE: remote
-      MINIO_ADDRESS: minio:9000
+      ETCD_ENDPOINTS: 127.0.0.1:2379
+      COMMON_STORAGE_TYPE: remote
+      MINIO_ADDRESS: rustfs:9000
       MINIO_BUCKET_NAME: rag-vectors
-      MINIO_ACCESS_KEY_ID: ${MILVUS_MINIO_ACCESS_KEY:-rag-milvus}
-      MINIO_SECRET_ACCESS_KEY: ${MILVUS_MINIO_SECRET_KEY:?Set MILVUS_MINIO_SECRET_KEY in .env}
-    command: milvus run standalone
+      MINIO_ROOT_PATH: milvus
+      MINIO_ACCESS_KEY_ID: ${MILVUS_RUSTFS_ACCESS_KEY:-rag-milvus}
+      MINIO_SECRET_ACCESS_KEY: ${MILVUS_RUSTFS_SECRET_KEY:?Set MILVUS_RUSTFS_SECRET_KEY in .env}
+      MINIO_REGION: us-east-1
+    command: ["milvus", "run", "standalone"]
     ports:
       - "${MILVUS_PORT:-19530}:19530"
       - "${MILVUS_HEALTH_PORT:-9091}:9091"
@@ -102,7 +157,7 @@ services:
     restart: unless-stopped
 
 volumes:
-  postgres_data:
+  postgres18_data:
   redis_data:
-  minio_data:
+  rustfs_data:
   milvus_data:
