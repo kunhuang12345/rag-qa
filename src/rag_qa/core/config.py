@@ -44,7 +44,7 @@ class DatabaseSettings(ServerSettings, env_prefix="POSTGRES_"):
     @computed_field(repr=False)
     @property
     def checkpoint_url(self) -> str:
-        """LangGraph PostgreSQL 检查点使用的地址。"""
+        """LangGraph checkpointer 使用的 PostgreSQL 连接地址。"""
         return self._build_url("postgresql")
 
 

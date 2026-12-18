@@ -1,3 +1,4 @@
+import sys
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 
@@ -6,6 +7,7 @@ from fastapi import FastAPI
 
 from rag_qa.core.config import settings
 from rag_qa.core.logging import configure_logging, get_logger
+from rag_qa.infra.checkpointer import close_checkpointer, init_checkpointer
 from rag_qa.infra.database import check_database, close_database
 
 configure_logging(settings.logging.level)
@@ -17,8 +19,10 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     logger.info("应用启动")
     try:
         await check_database()
+        app.state.checkpointer = await init_checkpointer()
         yield
     finally:
+        await close_checkpointer()
         await close_database()
         logger.info("应用关闭")
 
@@ -27,7 +31,12 @@ app = FastAPI(lifespan=lifespan)
 
 
 def main() -> None:
-    uvicorn.run(app, host=settings.app.host, port=settings.app.port)
+    uvicorn.run(
+        app,
+        host=settings.app.host,
+        port=settings.app.port,
+        loop="asyncio:SelectorEventLoop" if sys.platform == "win32" else "auto",
+    )
 
 
 if __name__ == "__main__":
