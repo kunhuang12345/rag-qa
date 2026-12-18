@@ -11,6 +11,7 @@ from rag_qa.core.exceptions import AppError
 from rag_qa.core.logging import configure_logging, get_logger
 from rag_qa.infra.checkpointer import close_checkpointer, init_checkpointer
 from rag_qa.infra.database import check_database, close_database
+from rag_qa.infra.redis_client import check_redis, close_redis
 
 configure_logging(settings.logging.level)
 logger = get_logger(__name__)
@@ -21,10 +22,12 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     logger.info("应用启动")
     try:
         await check_database()
+        await check_redis()
         app.state.checkpointer = await init_checkpointer()
         yield
     finally:
         await close_checkpointer()
+        await close_redis()
         await close_database()
         logger.info("应用关闭")
 
