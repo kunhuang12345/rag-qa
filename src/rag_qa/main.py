@@ -1,9 +1,12 @@
-from rag_qa.core.config import settings  # noqa: F401  启动时加载并校验配置
+from rag_qa.core.config import settings
+from rag_qa.core.logging import configure_logging
+
+configure_logging(settings.logging.level)
 
 
 def main() -> None:
-    print(settings.db.model_dump)
+    pass
 
 
 if __name__ == "__main__":
-    main()
+    pass

@@ -97,7 +97,12 @@ class RerankSettings(ModelSettings, env_prefix="RERANK_"):
     """候选片段重排模型。"""
 
 
+class LoggingSettings(BaseSettings, env_prefix="LOGGING_"):
+    level: str = "INFO"
+
+
 class Settings(BaseModel):
+    logging: LoggingSettings = Field(default_factory=LoggingSettings)
     db: DatabaseSettings = Field(default_factory=DatabaseSettings)
     redis: RedisSettings = Field(default_factory=RedisSettings)
     milvus: MilvusSettings = Field(default_factory=MilvusSettings)
