@@ -97,11 +97,17 @@ class RerankSettings(ModelSettings, env_prefix="RERANK_"):
     """候选片段重排模型。"""
 
 
+class AppSettings(BaseSettings, env_prefix="APP_"):
+    host: str = "0.0.0.0"
+    port: Port = 8000
+
+
 class LoggingSettings(BaseSettings, env_prefix="LOGGING_"):
     level: str = "INFO"
 
 
 class Settings(BaseModel):
+    app: AppSettings = Field(default_factory=AppSettings)
     logging: LoggingSettings = Field(default_factory=LoggingSettings)
     db: DatabaseSettings = Field(default_factory=DatabaseSettings)
     redis: RedisSettings = Field(default_factory=RedisSettings)
