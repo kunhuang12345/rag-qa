@@ -12,6 +12,7 @@ from rag_qa.core.logging import configure_logging, get_logger
 from rag_qa.infra.checkpointer import close_checkpointer, init_checkpointer
 from rag_qa.infra.database import check_database, close_database
 from rag_qa.infra.redis_client import check_redis, close_redis
+from rag_qa.infra.s3 import close_s3_client, init_s3_client
 
 configure_logging(settings.logging.level)
 logger = get_logger(__name__)
@@ -24,8 +25,10 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
         await check_database()
         await check_redis()
         app.state.checkpointer = await init_checkpointer()
+        app.state.s3_client = await init_s3_client()
         yield
     finally:
+        await close_s3_client()
         await close_checkpointer()
         await close_redis()
         await close_database()
