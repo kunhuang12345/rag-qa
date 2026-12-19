@@ -82,7 +82,7 @@ class ModelSettings(BaseSettings):
 
 
 class LLMSettings(ModelSettings, env_prefix="LLM_"):
-    """主模型使用 Anthropic Messages 协议。"""
+    """主模型使用 OpenAI Responses API。"""
 
 
 class EmbeddingSettings(ModelSettings, env_prefix="EMBEDDING_"):
@@ -95,6 +95,8 @@ class SemanticChunkingSettings(ModelSettings, env_prefix="SEMANTIC_CHUNKING_"):
 
 class RerankSettings(ModelSettings, env_prefix="RERANK_"):
     """候选片段重排模型。"""
+
+    top_n: int = Field(default=5, gt=0)
 
 
 class AppSettings(BaseSettings, env_prefix="APP_"):
