@@ -11,6 +11,7 @@ from rag_qa.core.exceptions import AppError
 from rag_qa.core.logging import configure_logging, get_logger
 from rag_qa.infra.checkpointer import close_checkpointer, init_checkpointer
 from rag_qa.infra.database import check_database, close_database
+from rag_qa.infra.milvus import check_milvus, milvus_client
 from rag_qa.infra.redis_client import check_redis, close_redis
 from rag_qa.infra.s3 import close_s3_client, init_s3_client
 
@@ -24,10 +25,12 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     try:
         await check_database()
         await check_redis()
+        await check_milvus()
         app.state.checkpointer = await init_checkpointer()
         app.state.s3_client = await init_s3_client()
         yield
     finally:
+        await milvus_client.close()
         await close_s3_client()
         await close_checkpointer()
         await close_redis()
