@@ -1,5 +1,6 @@
 from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
-from psycopg.rows import dict_row
+from psycopg import AsyncConnection
+from psycopg.rows import DictRow, dict_row
 from psycopg_pool import AsyncConnectionPool
 
 from rag_qa.core.config import settings
@@ -7,7 +8,7 @@ from rag_qa.core.logging import get_logger
 
 logger = get_logger(__name__)
 
-checkpoint_pool = AsyncConnectionPool(
+checkpoint_pool = AsyncConnectionPool[AsyncConnection[DictRow]](
     conninfo=settings.db.checkpoint_url,
     min_size=1,
     max_size=5,
