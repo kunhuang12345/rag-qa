@@ -1,0 +1,11 @@
+from langgraph.checkpoint.base import BaseCheckpointSaver
+from langgraph.graph import END, START, MessagesState, StateGraph
+from langgraph.graph.state import CompiledStateGraph
+
+
+def build_qa_graph(
+    checkpointer: BaseCheckpointSaver[str],
+) -> CompiledStateGraph[MessagesState, None, MessagesState, MessagesState]:
+    builder = StateGraph(MessagesState)
+    builder.add_edge(START, END)
+    return builder.compile(checkpointer=checkpointer)

@@ -6,6 +6,7 @@ import uvicorn
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
+from rag_qa.agents.qa.graph import build_qa_graph
 from rag_qa.core.config import settings
 from rag_qa.core.exceptions import AppError
 from rag_qa.core.logging import configure_logging, get_logger
@@ -27,6 +28,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
         await check_redis()
         await check_milvus()
         app.state.checkpointer = await init_checkpointer()
+        app.state.qa_graph = build_qa_graph(app.state.checkpointer)
         app.state.s3_client = await init_s3_client()
         yield
     finally:
