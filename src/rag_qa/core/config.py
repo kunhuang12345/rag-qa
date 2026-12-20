@@ -102,6 +102,7 @@ class RerankSettings(ModelSettings, env_prefix="RERANK_"):
 class AppSettings(BaseSettings, env_prefix="APP_"):
     host: str = "0.0.0.0"
     port: Port = 8000
+    cors_allow_origins: list[str] = Field(default_factory=list)
 
 
 class LoggingSettings(BaseSettings, env_prefix="LOGGING_"):
