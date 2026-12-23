@@ -27,11 +27,14 @@ dependencies = [
     "socksio>=1.0.0",
     "sqlalchemy[asyncio]>=2.1.10",
     "structlog>=26.1.0",
+    "taskiq>=0.13.0",
+    "taskiq-redis>=1.2.4",
     "uvicorn>=0.58.0",
 ]
 
 [project.scripts]
 rag-qa = "rag_qa.main:main"
+rag-qa-workers = "rag_qa.runner:main"
 
 [build-system]
 requires = ["uv_build>=0.13.10,<0.14.0"]
