@@ -6,8 +6,8 @@ from alembic.runtime.environment import NameFilterParentNames, NameFilterType
 from sqlalchemy import Connection, pool
 from sqlalchemy.ext.asyncio import create_async_engine
 
+from rag_qa.common.models import Base
 from rag_qa.core.config import settings
-from rag_qa.infra.database import Base
 from rag_qa.modules.models import load_models
 
 config = context.config

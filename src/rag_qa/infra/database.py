@@ -7,7 +7,6 @@ from sqlalchemy.ext.asyncio import (
     async_sessionmaker,
     create_async_engine,
 )
-from sqlalchemy.orm import DeclarativeBase
 
 from rag_qa.core.config import settings
 from rag_qa.core.logging import get_logger
@@ -17,10 +16,6 @@ logger = get_logger(__name__)
 DATABASE_URL = settings.db.url
 engine: AsyncEngine = create_async_engine(DATABASE_URL, pool_pre_ping=True)
 AsyncSessionFactory = async_sessionmaker(engine, autoflush=False, expire_on_commit=False)
-
-
-class Base(DeclarativeBase):
-    pass
 
 
 async def get_session() -> AsyncGenerator[AsyncSession]:
