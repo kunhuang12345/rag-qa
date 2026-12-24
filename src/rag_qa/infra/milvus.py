@@ -16,3 +16,6 @@ milvus_client: AsyncMilvusClient = AsyncMilvusClient(
 async def check_milvus() -> None:
     _ = await milvus_client.list_collections()
     logger.info("Milvus 连接正常")
+
+async def close_milvus():
+    _ = milvus_client.close()

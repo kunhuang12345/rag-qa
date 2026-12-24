@@ -14,9 +14,10 @@ from rag_qa.core.exceptions import AppError
 from rag_qa.core.logging import configure_logging, get_logger
 from rag_qa.infra.checkpointer import close_checkpointer, init_checkpointer
 from rag_qa.infra.database import check_database, close_database
-from rag_qa.infra.milvus import check_milvus, milvus_client
+from rag_qa.infra.milvus import check_milvus, close_milvus
 from rag_qa.infra.redis_client import check_redis, close_redis
 from rag_qa.infra.s3 import close_s3_client, init_s3_client
+from rag_qa.modules.chat.router import router as chat_router
 
 configure_logging(settings.logging.level)
 logger = get_logger(__name__)
@@ -36,7 +37,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
         yield
     finally:
         await close_background_queues()
-        await milvus_client.close()
+        await close_milvus()
         await close_s3_client()
         await close_checkpointer()
         await close_redis()
@@ -45,6 +46,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
 
 
 app = FastAPI(lifespan=lifespan)
+app.include_router(chat_router)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.app.cors_allow_origins,
