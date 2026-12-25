@@ -13,6 +13,7 @@ dependencies = [
     "asyncpg>=0.32.0",
     "colorama>=0.4.6 ; sys_platform == 'win32'",
     "fastapi>=0.168.3",
+    "langchain>=1.7.1",
     "langchain-openai>=1.8.11",
     "langgraph>=1.2.10,<2",
     "langgraph-checkpoint-postgres>=3.3.0",
