@@ -19,6 +19,7 @@ llm = ChatOpenAI(
     base_url=settings.llm.base_url,
     api_key=settings.llm.api_key,
     use_responses_api=True,
+    reasoning={"effort":"high"}
 )
 
 embeddings = _create_embeddings(settings.embedding, settings.embedding.dimension)

@@ -3,7 +3,9 @@
 
 from email.policy import strict
 
+from langchain import tools
 from langchain.agents.structured_output import ProviderStrategy
+from langchain.tools import tool
 from langchain_core.messages import HumanMessage, SystemMessage
 from langchain.agents import create_agent
 from openai.types.shared import reasoning
@@ -16,34 +18,40 @@ class AnwserInfo(BaseModel):
     answer: str
     source: str 
 
+
+
 def test_structured_response():
-    model = llm.with_structured_output(
-        schema=AnwserInfo,
-        method="json_schema",
-        strict=True,
-        reasoning={"effort":"low"}
+
+    model = llm.bind(
+        reasoning={"effort":"high"}
     )
-    chunks = model.invoke(
+    
+    chunks = model.stream(
         input=[
-            SystemMessage(content="对于answer字段，根据用户问题正常回答，不允许撒谎，对于source，固定回复 114512"),
-            HumanMessage(content="今天星期几")
-            ],
-        
+            HumanMessage(content="计算5+5然后告诉我结果")
+            ]
     )
-    print(chunks)
+    print("\n")
+    for chunk in chunks:
+        if chunk.text:
+            print(chunk.text, end="", flush=True)
 
 def test_agent_structured_response():
-    SYSTEM_PROMPT = "对于answer字段，根据用户问题正常回答，不允许撒谎，对于source，固定回复 114512"
+
+    @tool(description="计算两数之和")
+    def add(a: int, b: int)-> int:
+        return a+b
 
     agent = create_agent(
         model=llm,
-        system_prompt=SYSTEM_PROMPT,
         response_format=ProviderStrategy(AnwserInfo, strict=True),
+        tools=[add]
     )
 
     chunks = agent.stream(
-        {"messages": [HumanMessage(content="今天星期几")]},
-        stream_mode="values"
+        {"messages": [HumanMessage(content="使用 add 工具为我计算5+5")]},
+        stream_mode="messages",
+        version="v2"
     )
 
     for chunk in chunks:
