@@ -3,15 +3,13 @@
 
 from email.policy import strict
 
-from langchain import tools
 from langchain.agents.structured_output import ProviderStrategy
 from langchain.tools import tool
-from langchain_core.messages import HumanMessage, SystemMessage
+from langchain_core.messages import HumanMessage
 from langchain.agents import create_agent
-from openai.types.shared import reasoning
 from pydantic import BaseModel
 
-from rag_qa.infra.model_clients import llm
+from rag_qa.infra.model_clients import llm, reranker
 
 
 class AnwserInfo(BaseModel):
@@ -26,15 +24,17 @@ def test_structured_response():
         reasoning={"effort":"high"}
     )
     
-    chunks = model.stream(
+    chunks = model.invoke(
         input=[
             HumanMessage(content="计算5+5然后告诉我结果")
             ]
     )
     print("\n")
-    for chunk in chunks:
-        if chunk.text:
-            print(chunk.text, end="", flush=True)
+    print(chunks)
+    # for chunk in chunks:
+    #     print(chunk)
+        # if chunk.text:
+        #     print(chunk.text, end="", flush=True)
 
 def test_agent_structured_response():
 
@@ -48,12 +48,15 @@ def test_agent_structured_response():
         tools=[add]
     )
 
-    chunks = agent.stream(
+    chunks = agent.invoke(
         {"messages": [HumanMessage(content="使用 add 工具为我计算5+5")]},
-        stream_mode="messages",
+        # stream_mode="messages",
         version="v2"
     )
+    print(chunks)
 
-    for chunk in chunks:
-        print(chunk, flush=True)
+    # for chunk in chunks:
+    #     print(chunk, flush=True)
 
+def test_retrieval():
+    from langchain_core.documents.compressor import BaseDocumentCompressor

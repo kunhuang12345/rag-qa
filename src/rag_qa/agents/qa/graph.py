@@ -7,5 +7,5 @@ def build_qa_graph(
     checkpointer: BaseCheckpointSaver[str],
 ) -> CompiledStateGraph[MessagesState, None, MessagesState, MessagesState]:
     builder = StateGraph(MessagesState)
-    builder.add_edge(START, END)
+    _ = builder.add_edge(start_key=START, end_key=END)
     return builder.compile(checkpointer=checkpointer)
