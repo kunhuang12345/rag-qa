@@ -18,4 +18,4 @@ async def check_milvus() -> None:
     logger.info("Milvus 连接正常")
 
 async def close_milvus():
-    _ = milvus_client.close()
+    _ = await milvus_client.close()

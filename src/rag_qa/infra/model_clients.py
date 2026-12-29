@@ -11,6 +11,7 @@ def _create_embeddings(config: ModelSettings, dimensions: int | None = None) -> 
         api_key=config.api_key,
         dimensions=dimensions,
         check_embedding_ctx_length=False,
+        chunk_size=32
     )
 
 

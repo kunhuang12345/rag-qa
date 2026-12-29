@@ -5,11 +5,13 @@ from email.policy import strict
 
 from langchain.agents.structured_output import ProviderStrategy
 from langchain.tools import tool
+from langchain_core import documents
+from langchain_core.documents import Document
 from langchain_core.messages import HumanMessage
 from langchain.agents import create_agent
 from pydantic import BaseModel
 
-from rag_qa.infra.model_clients import llm, reranker
+from rag_qa.infra.model_clients import embeddings, llm, reranker
 
 
 class AnwserInfo(BaseModel):
@@ -31,10 +33,17 @@ def test_structured_response():
     )
     print("\n")
     print(chunks)
-    # for chunk in chunks:
-    #     print(chunk)
-        # if chunk.text:
-        #     print(chunk.text, end="", flush=True)
+
+    stream_chunks = model.invoke(
+    input=[
+            HumanMessage(content="计算5+5然后告诉我结果")
+            ]
+    )
+
+    # for stream_chunk in stream_chunks:
+    #     print(stream_chunk)
+        # if stream_chunk.text:
+        #     print(stream_chunk.text, end="", flush=True)
 
 def test_agent_structured_response():
 
@@ -59,4 +68,23 @@ def test_agent_structured_response():
     #     print(chunk, flush=True)
 
 def test_retrieval():
-    from langchain_core.documents.compressor import BaseDocumentCompressor
+    pass
+
+SENTENCE_SPLIT_REGEX = (
+    r"(?<=[。！？])[ \t]*(?=[^\s。！？”’」』）])"
+    r"|(?<=[。！？][”’」』）])[ \t]*(?=\S)"
+    r"|(?<=[.!?])\s+(?=\S)|\n{2,}(?=\S)"
+)
+
+
+def test_semantic_chunk():
+    from langchain_experimental.text_splitter import SemanticChunker
+    chunker = SemanticChunker(
+        embeddings=embeddings,
+        sentence_split_regex=SENTENCE_SPLIT_REGEX
+    )
+    
+    documents = chunker.split_documents([Document("test")])
+
+    print(documents)
+
