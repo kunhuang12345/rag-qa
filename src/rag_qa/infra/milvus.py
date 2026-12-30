@@ -1,9 +1,6 @@
 from pymilvus import AsyncMilvusClient
 
 from rag_qa.core.config import settings
-from rag_qa.core.logging import get_logger
-
-logger = get_logger(__name__)
 
 milvus_client: AsyncMilvusClient = AsyncMilvusClient(
     uri=settings.milvus.uri,
@@ -13,9 +10,5 @@ milvus_client: AsyncMilvusClient = AsyncMilvusClient(
 )
 
 
-async def check_milvus() -> None:
-    _ = await milvus_client.list_collections()
-    logger.info("Milvus 连接正常")
-
-async def close_milvus():
+async def close_milvus() -> None:
     _ = await milvus_client.close()

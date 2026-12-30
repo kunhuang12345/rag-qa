@@ -3,10 +3,8 @@ from pathlib import Path
 
 
 def load_models() -> None:
-    """导入各业务 models 包中的模型，使业务表注册到 Base.metadata。"""
+    """导入业务和分块模型，将 PostgreSQL 表注册到 Base.metadata。"""
     modules_dir = Path(__file__).resolve().parent
-    for path in sorted(modules_dir.rglob("models/*.py")):
-        if path.name == "__init__.py":
-            continue
-        module_path = path.relative_to(modules_dir).with_suffix("")
-        _ = import_module("rag_qa.modules." + ".".join(module_path.parts))
+    for path in sorted(modules_dir.glob("*/models.py")):
+        _ = import_module(f"rag_qa.modules.{path.parent.name}.models")
+    _ = import_module("rag_qa.rag.models")
