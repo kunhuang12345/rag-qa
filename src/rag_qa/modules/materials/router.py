@@ -1,3 +1,6 @@
+from rag_qa.modules.materials.dto import UploadTarget
+
+
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, Request
@@ -42,7 +45,8 @@ async def request_material_upload(
     upload: MaterialUploadRequest,
     service: Annotated[MaterialService, Depends(get_material_service)],
 ) -> MaterialUploadResponse:
-    return await service.request_upload(upload)
+    target: UploadTarget = await service.request_upload(upload.original_file_name)
+    return MaterialUploadResponse.from_target(target)
 
 
 @router.post(
@@ -54,7 +58,9 @@ async def confirm_material_upload(
     upload: MaterialUploadConfirmRequest,
     service: Annotated[MaterialService, Depends(get_material_service)],
 ) -> None:
-    await service.confirm_upload(upload)
+    await service.confirm_upload(
+        object_key=upload.object_key, material_name=upload.material_name, desc=upload.desc
+    )
 
 
 @router.get("", summary="查询资料列表", response_model=PageResult[MaterialListItem])
@@ -62,4 +68,5 @@ async def list_materials(
     pagination: Annotated[Pagination, Query()],
     service: Annotated[MaterialService, Depends(get_material_service)],
 ) -> PageResult[MaterialListItem]:
-    return await service.list_materials(pagination)
+    page = await service.list_materials(pagination.page, pagination.page_size)
+    return PageResult[MaterialListItem].from_page(page, MaterialListItem.model_validate)

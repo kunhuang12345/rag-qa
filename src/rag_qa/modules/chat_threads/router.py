@@ -39,7 +39,8 @@ async def list_threads(
     pagination: Annotated[Pagination, Query()],
     service: Annotated[ThreadService, Depends(get_thread_service)],
 ) -> PageResult[ThreadListItem]:
-    return await service.list_threads(pagination)
+    page = await service.list_threads(pagination.page, pagination.page_size)
+    return PageResult[ThreadListItem].from_page(page, ThreadListItem.from_thread)
 
 
 @router.get(
@@ -50,4 +51,5 @@ async def list_threads(
 async def get_thread(
     thread_id: str, service: Annotated[ThreadService, Depends(get_thread_service)]
 ) -> ThreadDetail:
-    return await service.get_thread(thread_id)
+    history = await service.get_thread(thread_id)
+    return ThreadDetail.from_history(history)

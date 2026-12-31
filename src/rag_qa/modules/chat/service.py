@@ -1,10 +1,10 @@
 from collections.abc import AsyncIterator
 
-from fastapi.sse import ServerSentEvent
 from redis.asyncio import Redis
 
 from rag_qa.background_jobs.manager import BackgroundQueueManager
-from rag_qa.modules.chat.schema import ChatRequest, ChatResponse
+from rag_qa.background_jobs.qa.constants import QueueConstants, TaskConstants
+from rag_qa.common.dto import ThreadEvent
 from rag_qa.modules.chat_threads.repository import ThreadRepository
 
 
@@ -16,8 +16,13 @@ class ChatService:
         self.redis = redis
         self.queues = queues
 
-    async def submit_question(self, thread_id: str, question: ChatRequest) -> ChatResponse:
-        raise NotImplementedError
+    async def submit_question(self, thread_id: str, question: str) -> None:
+        _ = await self.queues.enqueue(
+            QueueConstants.NAME,
+            TaskConstants.STREAM_ANSWER,
+            thread_id=thread_id,
+            question=question,
+        )
 
-    async def stream_thread_events(self, thread_id: str) -> AsyncIterator[ServerSentEvent]:
+    async def stream_thread_events(self, thread_id: str) -> AsyncIterator[ThreadEvent]:
         raise NotImplementedError

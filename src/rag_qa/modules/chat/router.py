@@ -4,6 +4,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Request
 from fastapi.sse import EventSourceResponse, ServerSentEvent
 
+from rag_qa.common.dto import ThreadEvent
 from rag_qa.infra.redis_client import redis_client
 from rag_qa.modules.chat.schema import ChatRequest, ChatResponse
 from rag_qa.modules.chat.service import ChatService
@@ -30,7 +31,8 @@ async def submit_question(
     question: ChatRequest,
     service: Annotated[ChatService, Depends(get_chat_service)],
 ) -> ChatResponse:
-    return await service.submit_question(thread_id, question)
+    await service.submit_question(thread_id, question.content)
+    return ChatResponse(thread_id=thread_id)
 
 
 @router.get(
@@ -41,6 +43,6 @@ async def submit_question(
 async def stream_thread_events(
     thread_id: str, service: Annotated[ChatService, Depends(get_chat_service)]
 ) -> AsyncIterator[ServerSentEvent]:
-    events = await service.stream_thread_events(thread_id)
-    async for event in events:
-        yield event
+    events: AsyncIterator[ThreadEvent] = await service.stream_thread_events(thread_id)
+    async for item in events:
+        yield ServerSentEvent(event=item.event.value, data=item.data)
