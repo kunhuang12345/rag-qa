@@ -12,7 +12,7 @@ class QAVectorStore:
         self.client: AsyncMilvusClient = client
 
 
-async def init_qa_vector_store() -> QAVectorStore:
+async def init_qa_vector_store() -> None:
     schema = CollectionSchema(
         fields=[
             FieldSchema("id", DataType.INT64, is_primary=True),
@@ -50,4 +50,6 @@ async def init_qa_vector_store() -> QAVectorStore:
         schema=schema,
         index_params=index_params,
     )
-    return QAVectorStore(milvus_client)
+
+
+qa_vector_store = QAVectorStore(milvus_client)

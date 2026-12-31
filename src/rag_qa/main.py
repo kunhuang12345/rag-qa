@@ -32,7 +32,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     try:
         await check_database()
         await check_redis()
-        app.state.qa_vector_store = await init_qa_vector_store()
+        await init_qa_vector_store()
         app.state.background_queues = await init_background_queues()
         app.state.checkpointer = await init_checkpointer()
         app.state.qa_graph = await build_qa_graph(app.state.checkpointer)

@@ -1,7 +1,7 @@
 from langchain_openai import ChatOpenAI, OpenAIEmbeddings
-from llama_index.postprocessor.siliconflow_rerank import SiliconFlowRerank
 
 from rag_qa.core.config import ModelSettings, settings
+from rag_qa.infra.reranker import SiliconFlowRerank
 
 
 def _create_embeddings(config: ModelSettings, dimensions: int | None = None) -> OpenAIEmbeddings:
@@ -29,6 +29,6 @@ chunking_embeddings = _create_embeddings(settings.semantic_chunking)
 reranker = SiliconFlowRerank(
     model=settings.rerank.model,
     base_url=f"{settings.rerank.base_url.rstrip('/')}/rerank",
-    api_key=settings.rerank.api_key.get_secret_value(),
+    api_key=settings.rerank.api_key,
     top_n=settings.rerank.top_n,
 )

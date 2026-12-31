@@ -1,11 +1,23 @@
-from rag_qa.background_jobs.definition import EXAMPLE_QUEUE
-from rag_qa.background_jobs.example.workers.specs import EXAMPLE_WORKER
+from rag_qa.background_jobs.ingest.constants import QueueConstants as IngestQueue
+from rag_qa.background_jobs.ingest.producer_factory import create_producer as create_ingest_producer
+from rag_qa.background_jobs.ingest.workers.specs import INGEST_WORKER
 from rag_qa.background_jobs.models import BackgroundQueueDefinition, WorkerSpec
+from rag_qa.background_jobs.qa.constants import QueueConstants as QAQueue
+from rag_qa.background_jobs.qa.producer_factory import create_producer as create_qa_producer
+from rag_qa.background_jobs.qa.workers.specs import QA_WORKER
 
-# 汇总 API 投递任务所用的 queue 定义和 runner 启动 worker 所用的配置
+QA_QUEUE = BackgroundQueueDefinition(
+    queue_name=QAQueue.NAME,
+    create_producer=create_qa_producer,
+)
 
-BACKGROUND_QUEUE_DEFINITIONS = (EXAMPLE_QUEUE,)
-BACKGROUND_WORKER_SPECS = (EXAMPLE_WORKER,)
+INGEST_QUEUE = BackgroundQueueDefinition(
+    queue_name=IngestQueue.NAME,
+    create_producer=create_ingest_producer,
+)
+
+BACKGROUND_QUEUE_DEFINITIONS = (QA_QUEUE, INGEST_QUEUE)
+BACKGROUND_WORKER_SPECS = (QA_WORKER, INGEST_WORKER)
 
 
 def get_queue_definitions() -> tuple[BackgroundQueueDefinition, ...]:

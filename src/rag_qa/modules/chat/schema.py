@@ -1,4 +1,3 @@
-from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
 
@@ -8,7 +7,3 @@ class ChatRequest(BaseModel):
 
 class ChatResponse(BaseModel):
     thread_id: str
-
-
-class EventStreamResponse(Response):
-    media_type: str = "text/event-stream"
