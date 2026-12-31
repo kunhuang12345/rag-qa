@@ -1,6 +1,8 @@
 from collections.abc import AsyncIterator
 from uuid import UUID, uuid4
 
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from rag_qa.background_jobs.manager import BackgroundQueueManager
 from rag_qa.background_jobs.qa.constants import QueueConstants, TaskConstants
 from rag_qa.common.dto import ThreadEvent, ThreadEventRecord
@@ -14,16 +16,17 @@ from rag_qa.modules.chat_threads.repository import ThreadRepository
 class ChatService:
     def __init__(
         self,
-        repository: ThreadRepository,
+        session: AsyncSession,
         events: ThreadEventStream,
         queues: BackgroundQueueManager,
     ) -> None:
-        self.repository = repository
+        self.session = session
+        self.repository = ThreadRepository(session)
         self.events = events
         self.queues = queues
 
     async def submit_question(self, thread_id: UUID, question: str) -> None:
-        async with self.repository.session.begin():
+        async with self.session.begin():
             thread = await self.repository.get_by_id(thread_id)
             if thread is None:
                 raise AppError("thread_not_found", "会话不存在", status_code=404)
@@ -47,7 +50,7 @@ class ChatService:
         )
 
     async def stream_thread_events(self, thread_id: UUID) -> AsyncIterator[ThreadEvent]:
-        async with self.repository.session.begin():
+        async with self.session.begin():
             if await self.repository.get_by_id(thread_id) is None:
                 raise AppError("thread_not_found", "会话不存在", status_code=404)
 

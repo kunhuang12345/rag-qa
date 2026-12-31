@@ -4,22 +4,22 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Request
 from fastapi.sse import EventSourceResponse, ServerSentEvent
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from rag_qa.common.dto import ThreadEvent
 from rag_qa.common.thread_event_stream import thread_event_stream
+from rag_qa.infra.database import get_session
 from rag_qa.modules.chat.schema import ChatRequest, ChatResponse
 from rag_qa.modules.chat.service import ChatService
-from rag_qa.modules.chat_threads.repository import ThreadRepository
-from rag_qa.modules.chat_threads.router import get_thread_repository
 
 router = APIRouter(prefix="/api/chat", tags=["会话"])
 
 
 def get_chat_service(
     request: Request,
-    repository: Annotated[ThreadRepository, Depends(get_thread_repository)],
+    session: Annotated[AsyncSession, Depends(get_session)],
 ) -> ChatService:
-    return ChatService(repository, thread_event_stream, request.app.state.background_queues)
+    return ChatService(session, thread_event_stream, request.app.state.background_queues)
 
 
 @router.post(

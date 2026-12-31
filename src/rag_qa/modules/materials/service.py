@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from rag_qa.background_jobs.manager import BackgroundQueueManager
 from rag_qa.common.dto import Page
 from rag_qa.modules.materials.dto import UploadTarget
@@ -15,12 +17,13 @@ if TYPE_CHECKING:
 class MaterialService:
     def __init__(
         self,
-        repository: MaterialRepository,
+        session: AsyncSession,
         s3_client: S3Client,
         bucket: str,
         queues: BackgroundQueueManager,
     ) -> None:
-        self.repository = repository
+        self.session = session
+        self.repository = MaterialRepository(session)
         self.s3_client = s3_client
         self.bucket = bucket
         self.queues = queues

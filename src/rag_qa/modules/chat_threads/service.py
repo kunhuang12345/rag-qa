@@ -1,5 +1,6 @@
 from langgraph.graph.state import CompiledStateGraph
 from redis.asyncio import Redis
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from rag_qa.common.dto import Page
 from rag_qa.modules.chat_threads.dto import ThreadHistory
@@ -9,9 +10,10 @@ from rag_qa.modules.chat_threads.repository import ThreadRepository
 
 class ThreadService:
     def __init__(
-        self, repository: ThreadRepository, qa_graph: CompiledStateGraph, redis: Redis
+        self, session: AsyncSession, qa_graph: CompiledStateGraph, redis: Redis
     ) -> None:
-        self.repository = repository
+        self.session = session
+        self.repository = ThreadRepository(session)
         self.qa_graph = qa_graph
         self.redis = redis
 

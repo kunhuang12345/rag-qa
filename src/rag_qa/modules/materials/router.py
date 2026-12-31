@@ -10,7 +10,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from rag_qa.common.schema import PageResult, Pagination
 from rag_qa.core.config import settings
 from rag_qa.infra.database import get_session
-from rag_qa.modules.materials.repository import MaterialRepository
 from rag_qa.modules.materials.schema import (
     MaterialListItem,
     MaterialUploadConfirmRequest,
@@ -22,20 +21,12 @@ from rag_qa.modules.materials.service import MaterialService
 router = APIRouter(prefix="/api/materials", tags=["资料"])
 
 
-def get_material_repository(
-    session: Annotated[AsyncSession, Depends(get_session)],
-) -> MaterialRepository:
-    return MaterialRepository(session)
-
-
 def get_material_service(
     request: Request,
-    repository: Annotated[MaterialRepository, Depends(get_material_repository)],
+    session: Annotated[AsyncSession, Depends(get_session)],
 ) -> MaterialService:
     state = request.app.state
-    return MaterialService(
-        repository, state.s3_client, settings.s3.bucket, state.background_queues
-    )
+    return MaterialService(session, state.s3_client, settings.s3.bucket, state.background_queues)
 
 
 @router.post(
