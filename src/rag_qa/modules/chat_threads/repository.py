@@ -10,7 +10,7 @@ class ThreadRepository:
         self.session = session
 
     async def get_by_id(self, thread_id: UUID) -> Thread | None:
-        raise NotImplementedError
+        return await self.session.get(Thread, thread_id)
 
     async def list_threads(self, offset: int, limit: int) -> tuple[list[Thread], int]:
         raise NotImplementedError

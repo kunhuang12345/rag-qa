@@ -6,6 +6,7 @@ from redis.asyncio import Redis
 
 from rag_qa.common.dto import ThreadEvent, ThreadEventRecord
 from rag_qa.common.enums import ThreadEventType
+from rag_qa.infra.redis_client import redis_client
 
 
 # 项目 Redis 客户端启用 decode_responses，Stream ID 和字段均为字符串。
@@ -66,3 +67,6 @@ class ThreadEventStream:
             for _, entries in streams
             for record_id, fields in entries
         ]
+
+
+thread_event_stream = ThreadEventStream(redis_client)

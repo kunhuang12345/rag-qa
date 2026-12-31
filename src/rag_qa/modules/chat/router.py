@@ -1,11 +1,12 @@
 from collections.abc import AsyncIterator
 from typing import Annotated
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, Request
 from fastapi.sse import EventSourceResponse, ServerSentEvent
 
 from rag_qa.common.dto import ThreadEvent
-from rag_qa.infra.redis_client import redis_client
+from rag_qa.common.thread_event_stream import thread_event_stream
 from rag_qa.modules.chat.schema import ChatRequest, ChatResponse
 from rag_qa.modules.chat.service import ChatService
 from rag_qa.modules.chat_threads.repository import ThreadRepository
@@ -18,7 +19,7 @@ def get_chat_service(
     request: Request,
     repository: Annotated[ThreadRepository, Depends(get_thread_repository)],
 ) -> ChatService:
-    return ChatService(repository, redis_client, request.app.state.background_queues)
+    return ChatService(repository, thread_event_stream, request.app.state.background_queues)
 
 
 @router.post(
@@ -27,12 +28,19 @@ def get_chat_service(
     response_model=ChatResponse,
 )
 async def submit_question(
-    thread_id: str,
+    thread_id: UUID,
     question: ChatRequest,
     service: Annotated[ChatService, Depends(get_chat_service)],
 ) -> ChatResponse:
     await service.submit_question(thread_id, question.content)
-    return ChatResponse(thread_id=thread_id)
+    return ChatResponse(thread_id=str(thread_id))
+
+
+async def get_thread_events(
+    thread_id: UUID,
+    service: Annotated[ChatService, Depends(get_chat_service)],
+) -> AsyncIterator[ThreadEvent]:
+    return await service.stream_thread_events(thread_id)
 
 
 @router.get(
@@ -41,8 +49,7 @@ async def submit_question(
     response_class=EventSourceResponse,
 )
 async def stream_thread_events(
-    thread_id: str, service: Annotated[ChatService, Depends(get_chat_service)]
+    events: Annotated[AsyncIterator[ThreadEvent], Depends(get_thread_events)],
 ) -> AsyncIterator[ServerSentEvent]:
-    events: AsyncIterator[ThreadEvent] = await service.stream_thread_events(thread_id)
     async for item in events:
         yield ServerSentEvent(event=item.event.value, data=item.data)
