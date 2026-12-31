@@ -7,8 +7,8 @@ from rag_qa.common.models import Base, CreatedAtMixin, UpdatedAtMixin
 class Material(Base, CreatedAtMixin, UpdatedAtMixin):
     __tablename__: str = "materials"
 
-    name: Mapped[str] = mapped_column(Text, unique=True)
-    description: Mapped[str | None] = mapped_column(Text)
+    material_name: Mapped[str] = mapped_column(Text, unique=True)
+    desc: Mapped[str | None] = mapped_column(Text)
     object_key: Mapped[str] = mapped_column(Text, unique=True)
     status: Mapped[str] = mapped_column(Text)
     error_message: Mapped[str | None] = mapped_column(Text)

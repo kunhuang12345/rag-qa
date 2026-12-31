@@ -3,14 +3,11 @@ from pathlib import Path
 
 from langchain.messages import SystemMessage
 from langchain_core.messages import HumanMessage
-from openai import BaseModel
-from pydantic import Field
 from langchain_experimental.text_splitter import SemanticChunker
 from langchain_openai import ChatOpenAI
 from langchain_text_splitters import ExperimentalMarkdownSyntaxTextSplitter
 from markitdown import MarkItDown
 from rag_qa.core.config import settings
-import filetype
 from tokenizers import Tokenizer
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 
@@ -18,10 +15,6 @@ from langchain_text_splitters import RecursiveCharacterTextSplitter
 FILE_PATH = "C:\\Users\\Administrator\\Desktop\\langchain\\rag-qa\\开发文档\\01-需求文档.md"  # 填写本地文件路径
 CHINESE_SENTENCE_SPLIT_REGEX = r"\r?\n(?:[ \t]*\r?\n)+|\r?\n|(?<=[。！？；])"
 ENGLISH_SENTENCE_SPLIT_REGEX = r"\r?\n(?:[ \t]*\r?\n)+|\r?\n|(?<=[.?!])[ \t]+"
-
-class File_Spec(BaseModel):
-    input_format: str = Field(default="unknow")
-    markdown_content: str
 
 tokenizer = Tokenizer.from_pretrained("Qwen/Qwen3-VL-8B-Instruct").compile()
 
@@ -38,29 +31,6 @@ splitter = RecursiveCharacterTextSplitter(
 )
 
 
-
-def detect_file_type(file_path: str) -> str:
-    kind = filetype.guess(file_path)
-
-    if kind:
-        mime_mapping = {
-            "application/pdf": "pdf",
-            "application/msword": "doc",
-            "application/vnd.openxmlformats-officedocument.wordprocessingml.document": "docx",
-            "text/html": "html",
-        }
-
-        file_type = mime_mapping.get(kind.mime)
-
-        if file_type:
-            return file_type
-
-    suffix = Path(file_path).suffix.lower().lstrip(".")
-
-    if suffix in {"pdf", "doc", "docx", "md", "html"}:
-        return suffix
-
-    return "unknown"
 
 def test_pdf_ingest():
     from rag_qa.infra.model_clients import chunking_embeddings 
@@ -79,8 +49,6 @@ def test_pdf_ingest():
     raw = parser.convert_local(path=FILE_PATH).markdown
     print(f"\n原始 Markdown\n{raw}")
 
-    input_format = detect_file_type(file_path=FILE_PATH)
-
     prompt_path = Path(__file__).parent / "prompts" / "markdown_restore.md"
     system_prompt = prompt_path.read_text(encoding="utf-8")
 
@@ -98,11 +66,10 @@ def test_pdf_ingest():
     print(f"\n整理后的 Markdown:\n")
 
     for part in splitter.split_text(raw):
-        file_spec = File_Spec(input_format=input_format, markdown_content=part)
         chunks = model_format.stream(
             input=[
                 SystemMessage(content=system_prompt),
-                HumanMessage(content=file_spec.model_dump_json()),
+                HumanMessage(content=part),
             ]
         )
         for chunk in chunks:
