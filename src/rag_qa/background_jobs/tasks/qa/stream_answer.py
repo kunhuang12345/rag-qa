@@ -15,7 +15,7 @@ from pydantic import JsonValue
 from sqlalchemy.ext.asyncio import AsyncSession
 from taskiq import Context, TaskiqDepends
 
-from rag_qa.agents.qa.graph import QAContext
+from rag_qa.agents.qa.context import QAContext
 from rag_qa.common.dto import ThreadEvent
 from rag_qa.common.enums import ThreadEventType
 from rag_qa.common.thread_event_stream import ThreadEventStream, thread_event_stream
