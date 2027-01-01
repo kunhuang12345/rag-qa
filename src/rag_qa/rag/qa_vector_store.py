@@ -3,7 +3,7 @@ from itertools import batched
 from uuid import UUID
 
 from langchain_core.documents import Document
-from pymilvus import CollectionSchema, DataType, FieldSchema, Function, FunctionType
+from pymilvus import AnnSearchRequest, CollectionSchema, DataType, FieldSchema, Function, FunctionType, RRFRanker
 from pymilvus.milvus_client.async_milvus_client import AsyncMilvusClient
 
 from rag_qa.core.config import settings
@@ -15,6 +15,28 @@ class QAVectorStore:
 
     def __init__(self, client: AsyncMilvusClient) -> None:
         self.client: AsyncMilvusClient = client
+
+    async def hybrid_search(self, query: str, query_vector: list[float]) -> list[Document]:
+        dense = AnnSearchRequest(
+            data=[query_vector], anns_field="dense", param={"metric_type": "COSINE"}, limit=30
+        )
+        sparse = AnnSearchRequest(
+            data=[query], anns_field="sparse", param={"metric_type": "BM25"}, limit=30
+        )
+        results = await self.client.hybrid_search(
+            collection_name=self.collection_name,
+            reqs=[dense, sparse],
+            ranker=RRFRanker(),
+            limit=20,
+            output_fields=["page_content", "parent_chunk_id"],
+        )
+        documents: list[Document] = []
+        for hit in results[0]:
+            entity = hit["entity"]
+            documents.append(
+                Document(page_content=entity["page_content"], metadata={"parent_id": entity["parent_chunk_id"]})
+            )
+        return documents
 
     async def insert_children(
         self, children: list[Document], vectors: list[list[float]]
