@@ -85,7 +85,7 @@ class ThreadService:
             for record in page:
                 if record.event.event != ThreadEventType.START:
                     continue
-                question = HumanMessage(id=run_id, content=record.event.data["content"])
+                question = HumanMessage(id=run_id, content=cast(str, record.event.data["content"]))
                 return [*messages, question]
             page = await self.events.read_history(thread_id, before_id=page[-1].record_id)
         return messages

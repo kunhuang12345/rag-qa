@@ -1,6 +1,8 @@
 from dataclasses import dataclass
 from uuid import UUID
 
+from pydantic import JsonValue
+
 from rag_qa.common.enums import ThreadEventType
 
 
@@ -15,7 +17,7 @@ class Page[T]:
 @dataclass(frozen=True)
 class ThreadEvent:
     event: ThreadEventType
-    data: dict[str, str]
+    data: dict[str, JsonValue]
 
 
 @dataclass(frozen=True)

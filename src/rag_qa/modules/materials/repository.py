@@ -3,6 +3,7 @@ from uuid import UUID
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from rag_qa.modules.materials.dto import QAMaterial
 from rag_qa.modules.materials.enums import MaterialStatus
 from rag_qa.modules.materials.models import Material
 
@@ -17,6 +18,14 @@ class MaterialRepository:
 
     def add(self, material: Material) -> None:
         self.session.add(material)
+
+    async def list_material_summaries(self) -> list[QAMaterial]:
+        statement = select(Material.material_name, Material.desc, Material.status)
+        rows = await self.session.execute(statement)
+        return [
+            QAMaterial(material_name=name, desc=desc, status=status)
+            for name, desc, status in rows
+        ]
 
     async def set_ingest_status(
         self, material_id: UUID, status: MaterialStatus, error_message: str | None = None

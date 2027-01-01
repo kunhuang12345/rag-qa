@@ -2,6 +2,7 @@ import json
 from typing import cast
 from uuid import UUID
 
+from pydantic import JsonValue
 from redis.asyncio import Redis
 
 from rag_qa.common.dto import ThreadEvent, ThreadEventRecord
@@ -28,7 +29,7 @@ class ThreadEventStream:
             run_id=UUID(fields["run_id"]),
             event=ThreadEvent(
                 event=ThreadEventType(fields["event"]),
-                data=cast(dict[str, str], json.loads(fields["data"])),
+                data=cast(dict[str, JsonValue], json.loads(fields["data"])),
             ),
         )
 

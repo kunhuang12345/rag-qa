@@ -3,11 +3,11 @@ from pathlib import PurePosixPath
 from typing import TYPE_CHECKING
 from uuid import UUID
 
-from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+from sqlalchemy.ext.asyncio import AsyncSession
 from taskiq import Context, TaskiqDepends
 
 from rag_qa.core.config import settings
-from rag_qa.infra.database import AsyncSessionFactory
+from rag_qa.infra.database import get_session
 from rag_qa.modules.materials.enums import MaterialStatus
 from rag_qa.modules.materials.repository import MaterialRepository
 from rag_qa.rag import qa_ingestor
@@ -23,12 +23,13 @@ class MaterialIngestTask:
         s3_client: S3Client,
         bucket: str,
         ingestor: QAIngestor,
-        session_factory: async_sessionmaker[AsyncSession],
+        session: AsyncSession,
     ) -> None:
         self.s3_client = s3_client
         self.bucket = bucket
         self.ingestor = ingestor
-        self.session_factory = session_factory
+        self.session = session
+        self.material_repository = MaterialRepository(session)
 
     async def run(self, material_id: str, object_key: str) -> None:
         material_uuid = UUID(material_id)
@@ -40,8 +41,8 @@ class MaterialIngestTask:
                 # TODO: 将下载流分块写入临时目录中的文件，再将文件句柄传给 ingestor，避免大文件占满内存。
                 content = await body.read()
         except Exception as exc:
-            async with self.session_factory.begin() as session:
-                await MaterialRepository(session).set_ingest_status(
+            async with self.session.begin():
+                await self.material_repository.set_ingest_status(
                     material_uuid, MaterialStatus.FAILED, str(exc)
                 )
             raise
@@ -52,10 +53,9 @@ class MaterialIngestTask:
 
 def get_material_ingest_task(
     context: Context = TaskiqDepends(),
+    session: AsyncSession = TaskiqDepends(get_session),
 ) -> MaterialIngestTask:
-    return MaterialIngestTask(
-        context.state.s3_client, settings.s3.bucket, qa_ingestor, AsyncSessionFactory
-    )
+    return MaterialIngestTask(context.state.s3_client, settings.s3.bucket, qa_ingestor, session)
 
 
 async def ingest_material(
