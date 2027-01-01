@@ -1,6 +1,3 @@
-from rag_qa.modules.materials.dto import UploadTarget
-
-
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, Request
@@ -13,7 +10,6 @@ from rag_qa.infra.database import get_session
 from rag_qa.modules.materials.schema import (
     MaterialListItem,
     MaterialUploadConfirmRequest,
-    MaterialUploadRequest,
     MaterialUploadResponse,
 )
 from rag_qa.modules.materials.service import MaterialService
@@ -33,10 +29,9 @@ def get_material_service(
     "/uploads", summary="申请上传", response_model=MaterialUploadResponse
 )
 async def request_material_upload(
-    upload: MaterialUploadRequest,
     service: Annotated[MaterialService, Depends(get_material_service)],
 ) -> MaterialUploadResponse:
-    target: UploadTarget = await service.request_upload(upload.original_file_name)
+    target = await service.request_upload()
     return MaterialUploadResponse.from_target(target)
 
 
@@ -50,7 +45,10 @@ async def confirm_material_upload(
     service: Annotated[MaterialService, Depends(get_material_service)],
 ) -> None:
     await service.confirm_upload(
-        object_key=upload.object_key, material_name=upload.material_name, desc=upload.desc
+        object_key=upload.object_key,
+        original_file_name=upload.original_file_name,
+        material_name=upload.material_name,
+        desc=upload.desc,
     )
 
 

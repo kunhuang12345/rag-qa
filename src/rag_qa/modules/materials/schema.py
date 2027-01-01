@@ -8,10 +8,6 @@ from rag_qa.modules.materials.dto import UploadTarget
 from rag_qa.modules.materials.enums import MaterialStatus
 
 
-class MaterialUploadRequest(BaseModel):
-    original_file_name: str = Field(min_length=1)
-
-
 class MaterialUploadResponse(BaseModel):
     upload_url: str
     object_key: str
@@ -23,6 +19,7 @@ class MaterialUploadResponse(BaseModel):
 
 class MaterialUploadConfirmRequest(BaseModel):
     object_key: str
+    original_file_name: str = Field(min_length=1)
     material_name: str = Field(min_length=1)
     desc: str | None = None
 
