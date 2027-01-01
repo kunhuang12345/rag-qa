@@ -67,24 +67,26 @@ def test_agent_structured_response():
     # for chunk in chunks:
     #     print(chunk, flush=True)
 
-def test_retrieval():
-    pass
 
-SENTENCE_SPLIT_REGEX = (
-    r"(?<=[。！？])[ \t]*(?=[^\s。！？”’」』）])"
-    r"|(?<=[。！？][”’」』）])[ \t]*(?=\S)"
-    r"|(?<=[.!?])\s+(?=\S)|\n{2,}(?=\S)"
-)
+def test_stream_mode_values():
 
+    @tool(description="计算两数之和")
+    def add(a: int, b: int)-> int:
+        return a+b
 
-def test_semantic_chunk():
-    from langchain_experimental.text_splitter import SemanticChunker
-    chunker = SemanticChunker(
-        embeddings=embeddings,
-        sentence_split_regex=SENTENCE_SPLIT_REGEX
+    agent = create_agent(
+        model=llm,
+        response_format=ProviderStrategy(AnwserInfo, strict=True),
+        tools=[add]
     )
-    
-    documents = chunker.split_documents([Document("test")])
 
-    print(documents)
+    chunks = agent.stream(
+        {"messages": [HumanMessage(content="使用 add 工具为我计算5+5")]},
+        stream_mode="values",
+        version="v2"
+    )
+    print(chunks)
+
+    for chunk in chunks:
+        print(chunk, flush=True)
 

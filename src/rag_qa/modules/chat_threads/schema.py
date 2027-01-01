@@ -3,9 +3,13 @@ from typing import Self
 from pydantic import BaseModel
 
 from rag_qa.common.schema import BaseSchema
-from rag_qa.modules.chat_threads.dto import ThreadHistory
+from rag_qa.modules.chat_threads.dto import MessageContent, ThreadHistory
 from rag_qa.modules.chat_threads.enums import MessageRole, ThreadStatus
 from rag_qa.modules.chat_threads.models import Thread
+
+
+class ThreadCreateResponse(BaseModel):
+    thread_id: str
 
 
 class ThreadListItem(BaseSchema):
@@ -19,7 +23,7 @@ class ThreadListItem(BaseSchema):
 
 class ThreadMessage(BaseModel):
     role: MessageRole
-    content: str
+    content: MessageContent
 
 
 class ThreadDetail(BaseModel):
