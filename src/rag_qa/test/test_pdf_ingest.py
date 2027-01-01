@@ -1,13 +1,10 @@
-import os
-from pathlib import Path
-
 from langchain.messages import SystemMessage
 from langchain_core.messages import HumanMessage
 from langchain_experimental.text_splitter import SemanticChunker
-from langchain_openai import ChatOpenAI
 from langchain_text_splitters import ExperimentalMarkdownSyntaxTextSplitter
 from markitdown import MarkItDown
-from rag_qa.core.config import settings
+from rag_qa.infra.model_clients import embeddings, markdown_restore_model, ingest_ocr_model
+from rag_qa.prompts import MARKDOWN_RESTORE_PROMPT
 from tokenizers import Tokenizer
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 
@@ -33,42 +30,23 @@ splitter = RecursiveCharacterTextSplitter(
 
 
 def test_pdf_ingest():
-    from rag_qa.infra.model_clients import chunking_embeddings 
-
-    model = ChatOpenAI(
-        model=os.getenv("INGEST_MODEL", "Qwen/Qwen3-VL-8B-Instruct"),
-        base_url=os.getenv("INGEST_BASE_URL", "https://api.siliconflow.cn/v1"),
-        api_key=settings.embedding.api_key,
-        use_responses_api=False,
-        reasoning_effort="low"
-    )
-
     parser = MarkItDown(
-        enable_plugins=True, llm_client=model.root_client, llm_model=model.model_name
+        enable_plugins=True,
+        llm_client=ingest_ocr_model.root_client,
+        llm_model=ingest_ocr_model.model_name,
     )
     raw = parser.convert_local(path=FILE_PATH).markdown
     print(f"\n原始 Markdown\n{raw}")
 
-    prompt_path = Path(__file__).parent / "prompts" / "markdown_restore.md"
-    system_prompt = prompt_path.read_text(encoding="utf-8")
-
-    model_format = ChatOpenAI(
-        model=os.getenv("INGEST_MODEL", "zai-org/GLM-5.3-Flash"),
-        base_url=os.getenv("INGEST_BASE_URL", "https://api.siliconflow.cn/v1"),
-        api_key=settings.embedding.api_key,
-        use_responses_api=True,
-        # extra_body={"enable_thinking": False}
-        reasoning={"effort":"low"}
-    )
-
+    instruction = SystemMessage(content=MARKDOWN_RESTORE_PROMPT)
 
     restored_parts = [] 
     print(f"\n整理后的 Markdown:\n")
 
     for part in splitter.split_text(raw):
-        chunks = model_format.stream(
+        chunks = markdown_restore_model.stream(
             input=[
-                SystemMessage(content=system_prompt),
+                instruction,
                 HumanMessage(content=part),
             ]
         )
@@ -79,17 +57,17 @@ def test_pdf_ingest():
 
     sections = ExperimentalMarkdownSyntaxTextSplitter(strip_headers=True).split_text(text=restored)
     print(sections)
-    # assert sections, (
-    #     f"Markdown 分段为空，原始字符数={len(raw)}，整理后字符数={len(restored)}，"
-    #     f"开头={restored[:120]!r}，结尾={restored[-120:]!r}"
-    # )
-    # chunks = SemanticChunker(
-    #     embeddings=chunking_embeddings,
-    #     buffer_size=1,
-    #     breakpoint_threshold_type="percentile",
-    #     breakpoint_threshold_amount=95,
-    #     sentence_split_regex=CHINESE_SENTENCE_SPLIT_REGEX,
-    # ).split_documents(sections)
-    # assert chunks
-    # for chunk in chunks:
-    #     print(f"\n语义分块 {chunk.metadata}\n{chunk.page_content}")
+    assert sections, (
+        f"Markdown 分段为空，原始字符数={len(raw)}，整理后字符数={len(restored)}，"
+        f"开头={restored[:120]!r}，结尾={restored[-120:]!r}"
+    )
+    chunks = SemanticChunker(
+        embeddings=embeddings,
+        buffer_size=1,
+        breakpoint_threshold_type="percentile",
+        breakpoint_threshold_amount=95,
+        sentence_split_regex=CHINESE_SENTENCE_SPLIT_REGEX,
+    ).split_documents(sections)
+    assert chunks
+    for chunk in chunks:
+        print(f"\n语义分块 {chunk.metadata}\n{chunk.page_content}")

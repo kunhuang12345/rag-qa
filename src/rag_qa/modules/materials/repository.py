@@ -1,6 +1,9 @@
+from uuid import UUID
+
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from rag_qa.modules.materials.enums import MaterialStatus
 from rag_qa.modules.materials.models import Material
 
 
@@ -14,6 +17,14 @@ class MaterialRepository:
 
     def add(self, material: Material) -> None:
         self.session.add(material)
+
+    async def set_ingest_status(
+        self, material_id: UUID, status: MaterialStatus, error_message: str | None = None
+    ) -> None:
+        statement = select(Material).where(Material.id == material_id)
+        material = (await self.session.scalars(statement)).one()
+        material.status = status
+        material.error_message = error_message
 
     async def list_materials(self, offset: int, limit: int) -> tuple[list[Material], int]:
         statement = (

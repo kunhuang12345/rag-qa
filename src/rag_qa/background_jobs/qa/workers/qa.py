@@ -2,6 +2,7 @@ from taskiq import TaskiqEvents, TaskiqState
 from taskiq_redis import RedisStreamBroker
 
 from rag_qa.agents.qa.graph import build_qa_graph
+from rag_qa.background_jobs.common.middleware import TaskErrorMiddleware
 from rag_qa.background_jobs.qa.constants import (
     ConsumerGroupConstants,
     QueueConstants,
@@ -20,6 +21,7 @@ broker = RedisStreamBroker(
     queue_name=QueueConstants.NAME,
     consumer_group_name=ConsumerGroupConstants.QA,
 )
+broker.add_middlewares(TaskErrorMiddleware())
 
 
 @broker.on_event(TaskiqEvents.WORKER_STARTUP)

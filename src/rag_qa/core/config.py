@@ -85,6 +85,14 @@ class LLMSettings(ModelSettings, env_prefix="LLM_"):
     """主模型使用 OpenAI Responses API。"""
 
 
+class IngestOCRSettings(ModelSettings, env_prefix="INGEST_OCR_"):
+    """扫描文档 OCR 模型配置。"""
+
+
+class MarkdownRestoreSettings(ModelSettings, env_prefix="MARKDOWN_RESTORE_"):
+    """Markdown 结构整理模型配置。"""
+
+
 class EmbeddingSettings(ModelSettings, env_prefix="EMBEDDING_"):
     dimension: int = Field(gt=0)
 
@@ -118,6 +126,8 @@ class Settings(BaseModel):
     s3: S3Settings = Field(default_factory=S3Settings)
 
     llm: LLMSettings = Field(default_factory=LLMSettings)
+    ingest_ocr: IngestOCRSettings = Field(default_factory=IngestOCRSettings)
+    markdown_restore: MarkdownRestoreSettings = Field(default_factory=MarkdownRestoreSettings)
     embedding: EmbeddingSettings = Field(default_factory=EmbeddingSettings)
     semantic_chunking: SemanticChunkingSettings = Field(default_factory=SemanticChunkingSettings)
     rerank: RerankSettings = Field(default_factory=RerankSettings)

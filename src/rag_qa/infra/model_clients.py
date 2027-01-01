@@ -23,6 +23,21 @@ llm = ChatOpenAI(
     reasoning={"effort":"high"}
 )
 
+ingest_ocr_model = ChatOpenAI(
+    model=settings.ingest_ocr.model,
+    base_url=settings.ingest_ocr.base_url,
+    api_key=settings.ingest_ocr.api_key,
+    use_responses_api=False,
+)
+
+markdown_restore_model = ChatOpenAI(
+    model=settings.markdown_restore.model,
+    base_url=settings.markdown_restore.base_url,
+    api_key=settings.markdown_restore.api_key,
+    use_responses_api=True,
+    reasoning={"effort": "low"},
+)
+
 embeddings = _create_embeddings(settings.embedding, settings.embedding.dimension)
 chunking_embeddings = _create_embeddings(settings.semantic_chunking)
 

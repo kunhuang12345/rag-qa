@@ -1,3 +1,8 @@
+import json
+from itertools import batched
+from uuid import UUID
+
+from langchain_core.documents import Document
 from pymilvus import CollectionSchema, DataType, FieldSchema, Function, FunctionType
 from pymilvus.milvus_client.async_milvus_client import AsyncMilvusClient
 
@@ -10,6 +15,27 @@ class QAVectorStore:
 
     def __init__(self, client: AsyncMilvusClient) -> None:
         self.client: AsyncMilvusClient = client
+
+    async def insert_children(
+        self, children: list[Document], vectors: list[list[float]]
+    ) -> None:
+        for batch in batched(zip(children, vectors, strict=True), 128):
+            rows = [
+                {
+                    "parent_chunk_id": child.metadata["parent_chunk_id"],
+                    "page_content": child.page_content,
+                    "dense": vector,
+                }
+                for child, vector in batch
+            ]
+            await self.client.insert(collection_name=self.collection_name, data=rows)
+
+    async def delete_by_parent_ids(self, parent_ids: list[UUID]) -> None:
+        for batch in batched(parent_ids, 128):
+            ids = json.dumps([str(parent_id) for parent_id in batch])
+            await self.client.delete(
+                collection_name=self.collection_name, filter=f"parent_chunk_id in {ids}"
+            )
 
 
 async def init_qa_vector_store() -> None:

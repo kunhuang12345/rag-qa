@@ -1378,6 +1378,10 @@ wheels = [
 ]
 
 [package.optional-dependencies]
+docx = [
+    { name = "lxml" },
+    { name = "mammoth" },
+]
 pdf = [
     { name = "pdfminer-six" },
     { name = "pdfplumber" },
@@ -2174,7 +2178,7 @@ dependencies = [
     { name = "langgraph" },
     { name = "langgraph-checkpoint-postgres" },
     { name = "llama-index-postprocessor-siliconflow-rerank" },
-    { name = "markitdown", extra = ["pdf"] },
+    { name = "markitdown", extra = ["docx", "pdf"] },
     { name = "markitdown-ocr" },
     { name = "psycopg", extra = ["binary"] },
     { name = "psycopg-pool" },
@@ -2213,7 +2217,7 @@ requires-dist = [
     { name = "langgraph", specifier = ">=1.2.10,<2" },
     { name = "langgraph-checkpoint-postgres", specifier = ">=3.3.0" },
     { name = "llama-index-postprocessor-siliconflow-rerank", specifier = ">=0.6.0" },
-    { name = "markitdown", extras = ["pdf"], specifier = ">=0.1.10" },
+    { name = "markitdown", extras = ["docx", "pdf"], specifier = ">=0.1.10" },
     { name = "markitdown-ocr", specifier = ">=0.1.3" },
     { name = "psycopg", extras = ["binary"], specifier = ">=3.3.10" },
     { name = "psycopg-pool", specifier = ">=3.3.4" },
