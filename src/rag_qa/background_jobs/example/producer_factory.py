@@ -1,6 +1,6 @@
 from taskiq_redis import RedisStreamBroker
 
-from rag_qa.background_jobs.qa.constants import QueueConstants
+from rag_qa.background_jobs.example.constants import QueueConstants
 from rag_qa.background_jobs.producer import TaskiqProducer
 from rag_qa.core.config import settings
 

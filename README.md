@@ -4,6 +4,10 @@
 
 RAG-QA 是基于 FastAPI 和 LangGraph 的知识库问答后端。当前版本提供可启动的 API、支持在 PostgreSQL 中保存和恢复对话的最小问答图，以及 Taskiq 异步 worker。
 
+本分支从 `dev` 裁剪而来。会话模块沿用 `modules/chat_threads/`，在 `/api/chat-threads` 下提供创建、列表和详情三个占位接口，均返回 HTTP 501。问答图只连接 `START` 和 `END`。Taskiq 通过 `background_jobs/registry.py` 注册示例队列 `rag_qa:taskiq` 和任务 `rag_qa.example.test`。
+
+业务迁移目录从空版本开始，LangGraph 的 PostgreSQL 检查点表由 checkpointer 初始化。`开发文档/` 中的业务设计对应完整的 `dev` 分支。
+
 ## 快速启动
 
 基础服务需要 Docker 和 Docker Compose，API 和 worker 需要 Python 3.14 和 uv。两者可以部署在同一台机器上。

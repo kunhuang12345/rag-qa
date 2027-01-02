@@ -1,15 +1,15 @@
 from rag_qa.background_jobs.models import BackgroundQueueDefinition, WorkerSpec
-from rag_qa.background_jobs.qa.constants import QueueConstants as QAQueue
-from rag_qa.background_jobs.qa.producer_factory import create_producer as create_qa_producer
-from rag_qa.background_jobs.qa.workers.specs import QA_WORKER
+from rag_qa.background_jobs.example.constants import QueueConstants as ExampleQueue
+from rag_qa.background_jobs.example.producer_factory import create_producer as create_example_producer
+from rag_qa.background_jobs.example.workers.specs import EXAMPLE_WORKER
 
-QA_QUEUE = BackgroundQueueDefinition(
-    queue_name=QAQueue.NAME,
-    create_producer=create_qa_producer,
+EXAMPLE_QUEUE = BackgroundQueueDefinition(
+    queue_name=ExampleQueue.NAME,
+    create_producer=create_example_producer,
 )
 
-BACKGROUND_QUEUE_DEFINITIONS = (QA_QUEUE,)
-BACKGROUND_WORKER_SPECS = (QA_WORKER,)
+BACKGROUND_QUEUE_DEFINITIONS = (EXAMPLE_QUEUE,)
+BACKGROUND_WORKER_SPECS = (EXAMPLE_WORKER,)
 
 
 def get_queue_definitions() -> tuple[BackgroundQueueDefinition, ...]:
