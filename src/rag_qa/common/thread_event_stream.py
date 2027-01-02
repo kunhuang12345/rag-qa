@@ -61,7 +61,7 @@ class ThreadEventStream:
         """等待游标之后的记录，按写入顺序返回一批。"""
         streams = cast(
             list[tuple[str, StreamEntries]],
-            await self.redis.xread({self._key(thread_id): after_id}, count=count, block=0),
+            await self.redis.xread({self._key(thread_id): after_id}, count=count, block=60_000),
         )
         return [
             self._decode(record_id, fields)

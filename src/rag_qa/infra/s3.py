@@ -26,7 +26,7 @@ async def init_s3_client() -> S3Client:
         region_name=s3.region,
         aws_access_key_id=s3.access_key_id.get_secret_value(),
         aws_secret_access_key=s3.secret_access_key.get_secret_value(),
-        config=AioConfig(s3={"addressing_style": "path"}),
+        config=AioConfig(signature_version="s3v4", s3={"addressing_style": "path"}),
     )
     client = await s3_stack.enter_async_context(client_context)
     _ = await client.head_bucket(Bucket=s3.bucket)

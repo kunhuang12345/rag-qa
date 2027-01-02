@@ -8,6 +8,7 @@ logger = get_logger(__name__)
 redis_client: Redis = Redis.from_url(
     settings.redis.url,
     decode_responses=True,
+    socket_timeout=65,
 )
 
 
