@@ -1,13 +1,15 @@
-import json
 from typing import cast
 
 from langchain.agents.structured_output import ProviderStrategy
-from langchain_core.messages import AIMessage, AIMessageChunk, SystemMessage, message_chunk_to_message
+from langchain_core.messages import (
+    AIMessage,
+    AIMessageChunk,
+    SystemMessage,
+    message_chunk_to_message,
+)
 from langgraph.graph import MessagesState
-from langgraph.runtime import Runtime
 from pydantic import BaseModel, ConfigDict
 
-from rag_qa.agents.qa.context import QAContext
 from rag_qa.agents.qa.tools import tool_list
 from rag_qa.infra.model_clients import llm
 from rag_qa.prompts import QA_SYSTEM_PROMPT
@@ -26,14 +28,11 @@ qa_model = llm.bind_tools(
 )
 
 
-async def llm_node(state: MessagesState, *, runtime: Runtime[QAContext]) -> MessagesState:
-    materials = json.dumps(runtime.context["materials"], ensure_ascii=False)
-    instruction = SystemMessage(
-        content=f"{QA_SYSTEM_PROMPT.rstrip()}\n\n## 本轮资料清单\n\n{materials}"
-    )
+async def llm_node(state: MessagesState) -> MessagesState:
+    messages = [SystemMessage(content=QA_SYSTEM_PROMPT), *state["messages"]]
 
     reply: AIMessageChunk | None = None
-    async for part in qa_model.astream([instruction, *state["messages"]]):
+    async for part in qa_model.astream(messages):
         chunk = cast(AIMessageChunk, part)
         reply = chunk if reply is None else reply + chunk
 

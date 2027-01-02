@@ -1,5 +1,7 @@
 
 
+import pytest
+import asyncio
 
 from email.policy import strict
 
@@ -10,7 +12,9 @@ from langchain_core.documents import Document
 from langchain_core.messages import HumanMessage
 from langchain.agents import create_agent
 from pydantic import BaseModel
+from rag_qa.agents.qa.graph import build_qa_graph
 
+from rag_qa.infra.checkpointer import close_checkpointer, init_checkpointer
 from rag_qa.infra.model_clients import embeddings, llm, reranker
 
 
@@ -67,7 +71,6 @@ def test_agent_structured_response():
     # for chunk in chunks:
     #     print(chunk, flush=True)
 
-
 def test_stream_mode_values():
 
     @tool(description="计算两数之和")
@@ -90,6 +93,21 @@ def test_stream_mode_values():
     for chunk in chunks:
         print(chunk, flush=True)
 
+@pytest.fixture
+def anyio_backend():
+    return "asyncio", {"loop_factory": asyncio.SelectorEventLoop}
 
-def test_get_checkpoint():
+
+@pytest.mark.anyio
+async def test_get_checkpoint():
     
+    try:
+        thread_id="716c79d6-94f5-4045-8be8-f9a5677b1c0e"
+        qa_graph=await build_qa_graph(await init_checkpointer())
+        snapshot = await qa_graph.aget_state({"configurable": {"thread_id": str(thread_id)}})
+        messages = snapshot.values.get("messages", [])
+        assert messages, f"会话 {thread_id} 的快照里没有消息"
+        for message in messages:
+            print(message, flush=True)
+    finally:
+        await close_checkpointer()

@@ -1,9 +1,4 @@
-from sqlalchemy.ext.asyncio.session import AsyncSession
-
-
-from langgraph.graph.message import MessagesState
-
-
+import json
 from typing import Any, cast
 from uuid import UUID
 
@@ -15,7 +10,6 @@ from pydantic import JsonValue
 from sqlalchemy.ext.asyncio import AsyncSession
 from taskiq import Context, TaskiqDepends
 
-from rag_qa.agents.qa.context import QAContext
 from rag_qa.common.dto import ThreadEvent
 from rag_qa.common.enums import ThreadEventType
 from rag_qa.common.thread_event_stream import ThreadEventStream, thread_event_stream
@@ -28,11 +22,11 @@ from rag_qa.modules.materials.repository import MaterialRepository
 class StreamAnswerTask:
     def __init__(
         self,
-        graph: CompiledStateGraph[MessagesState, QAContext, MessagesState, MessagesState],
+        graph: CompiledStateGraph[MessagesState, None, MessagesState, MessagesState],
         events: ThreadEventStream,
         session: AsyncSession,
     ) -> None:
-        self.graph: CompiledStateGraph[MessagesState, QAContext, MessagesState, MessagesState] = graph
+        self.graph = graph
         self.events: ThreadEventStream = events
         self.session: AsyncSession = session
         self.material_repository: MaterialRepository = MaterialRepository(session)
@@ -45,11 +39,16 @@ class StreamAnswerTask:
             async with self.session.begin():
                 materials = await self.material_repository.list_material_summaries()
 
+            question_message = HumanMessage(content=question, id=str(run_id))
+            material_message = HumanMessage(
+                content=f"本轮资料清单\n{json.dumps(materials, ensure_ascii=False)}",
+                name="material_catalog",
+                id=f"{run_id}:materials",
+            )
             call_ids: dict[int, str] = {}
             async for part in self.graph.astream(
-                {"messages": [HumanMessage(content=question, id=str(run_id))]},
+                {"messages": [question_message, material_message]},
                 config={"configurable": {"thread_id": thread_id}},
-                context=QAContext(materials=materials),
                 stream_mode="messages",
                 version="v2",
             ):

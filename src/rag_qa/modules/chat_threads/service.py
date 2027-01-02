@@ -94,7 +94,7 @@ class ThreadService:
     def _display_messages(messages: list[BaseMessage]) -> list[HistoryMessage]:
         history: list[HistoryMessage] = []
         for message in messages:
-            if isinstance(message, HumanMessage):
+            if isinstance(message, HumanMessage) and message.name != "material_catalog":
                 history.append(HistoryMessage(MessageRole.USER, message.content))
             elif isinstance(message, AIMessage):
                 history.append(HistoryMessage(MessageRole.ASSISTANT, _assistant_content(message.content)))
