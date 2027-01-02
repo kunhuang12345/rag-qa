@@ -1,29 +1,43 @@
 from __future__ import annotations
 
 import logging
+import re
 import sys
-from typing import Any
+from logging.handlers import RotatingFileHandler
+from pathlib import Path
+from typing import Any, Literal
 
 import structlog
 
 
-def configure_logging(level: str = "INFO") -> None:
-    """配置彩色控制台日志。"""
+LOG_DIR = Path(__file__).resolve().parents[3] / "logs"
+
+
+class PlainLogFormatter(logging.Formatter):
+    def format(self, record: logging.LogRecord) -> str:
+        return re.sub(r"\x1b\[[0-9;]*m", "", super().format(record))
+
+
+def configure_logging(level: str, *, process: Literal["jobs", "server"]) -> None:
+    """将进程日志同时写入控制台和 UTF-8 文件。"""
 
     log_level = _log_level(level)
 
-    # 配置 Python 标准 logging
-    root_logger = logging.getLogger()
-    root_logger.setLevel(log_level)
-    root_logger.handlers.clear()
-
-    console_handler = logging.StreamHandler(sys.stdout)
-    console_handler.setLevel(log_level)
-    console_handler.setFormatter(
-        logging.Formatter("%(message)s")
+    directory = LOG_DIR / process
+    directory.mkdir(parents=True, exist_ok=True)
+    file_handler = RotatingFileHandler(
+        directory / f"{process}.log",
+        maxBytes=10 * 1024 * 1024,
+        backupCount=9,
+        encoding="utf-8",
     )
-
-    root_logger.addHandler(console_handler)
+    file_handler.setFormatter(PlainLogFormatter("%(message)s"))
+    logging.basicConfig(
+        level=log_level,
+        format="%(message)s",
+        handlers=[logging.StreamHandler(sys.stdout), file_handler],
+        force=True,
+    )
 
     # 配置 structlog
     processors: list[Any] = [

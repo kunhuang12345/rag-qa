@@ -90,3 +90,6 @@ def test_stream_mode_values():
     for chunk in chunks:
         print(chunk, flush=True)
 
+
+def test_get_checkpoint():
+    

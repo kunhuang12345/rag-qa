@@ -22,7 +22,7 @@ from rag_qa.modules.chat_threads.router import router as chat_threads_router
 from rag_qa.modules.materials.router import router as materials_router
 from rag_qa.rag.qa_vector_store import init_qa_vector_store
 
-configure_logging(settings.logging.level)
+configure_logging(settings.logging.level, process="server")
 logger = get_logger(__name__)
 
 
@@ -74,6 +74,7 @@ def main() -> None:
         app,
         host=settings.app.host,
         port=settings.app.port,
+        log_config=None,
         loop="asyncio:SelectorEventLoop" if sys.platform == "win32" else "auto",
     )
 

@@ -1,8 +1,16 @@
+import asyncio
+import logging
 import os
 import subprocess
 import sys
 import threading
+from contextlib import AsyncExitStack
 from pathlib import Path
+from pkgutil import resolve_name
+from typing import cast
+
+from taskiq import AsyncBroker
+from taskiq.api import run_receiver_task
 
 from rag_qa.background_jobs.registry import get_worker_specs
 
@@ -13,14 +21,10 @@ TASKIQ = [sys.executable, "-m", "taskiq"]
 def monitor_process(process_name: str, process: subprocess.Popen[str]) -> None:
     assert process.stdout is not None
 
-    while True:
-        output = process.stdout.readline()
-
-        if output:
-            print(f"{process_name}: {output.strip()}", flush=True)
-
-        if process.poll() is not None:
-            break
+    logger = logging.getLogger("taskiq.output")
+    logger.setLevel(logging.INFO)
+    for output in process.stdout:
+        logger.info("%s: %s", process_name, output.rstrip("\r\n"))
 
 
 def run_jobs() -> None:
@@ -65,8 +69,25 @@ def run_jobs() -> None:
         thread.join()
 
 
+async def run_windows_workers() -> None:
+    async with AsyncExitStack() as brokers, asyncio.TaskGroup() as receivers:
+        for spec in get_worker_specs():
+            broker = cast(AsyncBroker, resolve_name(spec.broker_path))
+            broker.is_worker_process = True
+            _ = brokers.push_async_callback(broker.shutdown)
+            await broker.startup()
+            _ = receivers.create_task(run_receiver_task(broker), name=spec.name)
+
+
 def main() -> None:
-    run_jobs()
+    from rag_qa.core.config import settings
+    from rag_qa.core.logging import configure_logging
+
+    configure_logging(settings.logging.level, process="jobs")
+    if sys.platform == "win32":
+        asyncio.run(run_windows_workers(), loop_factory=asyncio.SelectorEventLoop)
+    else:
+        run_jobs()
 
 
 if __name__ == "__main__":

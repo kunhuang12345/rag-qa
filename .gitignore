@@ -12,3 +12,4 @@ wheels/
 # Local backend credentials
 /.env
 tmp
+logs
