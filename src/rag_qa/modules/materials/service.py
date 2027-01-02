@@ -6,8 +6,8 @@ from uuid import uuid4
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from rag_qa.background_jobs.ingest.constants import QueueConstants, TaskConstants
 from rag_qa.background_jobs.manager import BackgroundQueueManager
+from rag_qa.background_jobs.qa.constants import QueueConstants, TaskConstants
 from rag_qa.common.dto import Page
 from rag_qa.core.exceptions import AppError
 from rag_qa.modules.materials.dto import UploadTarget
